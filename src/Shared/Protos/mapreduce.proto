@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+option csharp_namespace = "MapReduce.Shared";
+
+package mapreduce;
+
+// Сервис, запущенный на Master Server
+service MasterService {
+    // Worker регистрируется у Master
+    rpc RegisterWorker (WorkerRegistrationRequest) returns (WorkerRegistrationResponse);
+
+    // Клиент отправляет задание
+    rpc SubmitJob (JobRequest) returns (JobSubmitResponse);
+
+    // Клиент запрашивает результат задания
+    rpc GetJobResult (JobResultRequest) returns (JobResultResponse);
+
+    // Worker запрашивает задачу (polling)
+    rpc PollTask (PollTaskRequest) returns (TaskAssignment);
+
+    // Worker отправляет результат выполненной задачи
+    rpc SubmitTaskResult (TaskResultRequest) returns (TaskResultResponse);
+
+    // Worker сообщает своё состояние
+    rpc UpdateStatus (WorkerStatusUpdate) returns (StatusUpdateResponse);
+}
+
+// --- Регистрация Worker ---
+message WorkerRegistrationRequest {
+    string worker_id   = 1;
+    string worker_type = 2;  // "Map" или "Reduce"
+    string host        = 3;
+    int32  port        = 4;
+}
+
+message WorkerRegistrationResponse {
+    bool   success = 1;
+    string message = 2;
+}
+
+// --- Отправка задания (от Client) ---
+message JobRequest {
+    string client_id     = 1;
+    string text_content  = 2;
+    int32  num_chunks    = 3;
+}
+
+message JobSubmitResponse {
+    string job_id   = 1;
+    bool   accepted = 2;
+    string message  = 3;
+}
+
+// --- Запрос результата (от Client) ---
+message JobResultRequest {
+    string job_id = 1;
+}
+
+message WordCount {
+    string word  = 1;
+    int32  count = 2;
+}
+
+message JobResultResponse {
+    string             job_id      = 1;
+    bool               completed   = 2;
+    string             status      = 3;
+    repeated WordCount word_counts = 4;
+}
+
+// --- Polling задачи (от Worker) ---
+message PollTaskRequest {
+    string worker_id   = 1;
+    string worker_type = 2;
+}
+
+message TaskAssignment {
+    bool   has_task  = 1;
+    string task_id   = 2;
+    string job_id    = 3;
+    string task_type = 4;  // "Map" или "Reduce"
+    string data      = 5;  // JSON-сериализованные данные задачи
+}
+
+// --- Результат задачи (от Worker) ---
+message TaskResultRequest {
+    string task_id    = 1;
+    string worker_id  = 2;
+    string job_id     = 3;
+    string task_type  = 4;
+    string result_json = 5;
+}
+
+message TaskResultResponse {
+    bool   success = 1;
+    string message = 2;
+}
+
+// --- Обновление статуса Worker ---
+message WorkerStatusUpdate {
+    string worker_id = 1;
+    string status    = 2;  // "Idle", "Busy", "Error"
+}
+
+message StatusUpdateResponse {
+    bool acknowledged = 1;
+}
